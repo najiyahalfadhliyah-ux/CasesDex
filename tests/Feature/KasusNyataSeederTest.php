@@ -38,7 +38,9 @@ class KasusNyataSeederTest extends TestCase
         $this->assertSame('selesai', $status['ARS-2022-1']);          // kasasi
         $this->assertSame('dalam_penanganan', $status['ARS-2021-7']); // sidang ulang
         $this->assertSame('dalam_penanganan', $status['ARS-2019-13']); // "belum" di kolom verifikasi
-        $this->assertSame('dalam_penanganan', $status['ARS-2022-37']); // kasasi belum dicek
+        $this->assertSame('selesai', $status['ARS-2022-37']);         // kasasi dan PK
+        $this->assertSame('dalam_penanganan', $status['ARS-2023-45']); // kasasi belum dicek
+        $this->assertSame('selesai', $status['ARS-2010-57']);         // PK ditolak
     }
 
     public function test_detail_menampilkan_info_sumber_untuk_admin_dan_petugas_yang_ditugaskan(): void

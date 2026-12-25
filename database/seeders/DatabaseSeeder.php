@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             CaseSeeder::class,
             KasusNyataSeeder::class,
+            KronologiNyataSeeder::class,
         ]);
     }
 }
