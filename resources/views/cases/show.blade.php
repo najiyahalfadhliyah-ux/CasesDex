@@ -144,6 +144,31 @@
         </div>
     </div>
 
+    @if ($case->sources)
+        <section class="card mt-3" aria-labelledby="judul-sumber">
+            <div class="card-header">
+                <h2 class="card-title" id="judul-sumber">Informasi dari sumber publik</h2>
+                <p class="text-muted small mb-0 mt-1">Dirangkum dari berita dan dokumen publik, bukan hasil pemeriksaan di aplikasi ini.</p>
+            </div>
+            <div class="card-body">
+                <h3 class="h6 fw-semibold">Barang bukti menurut sumber</h3>
+                <p class="text-pre-line">{{ $case->evidence_notes ?: 'Belum diverifikasi' }}</p>
+
+                <h3 class="h6 fw-semibold">Penyidik menurut sumber</h3>
+                <p class="text-pre-line">{{ $case->investigators ?: 'Belum diverifikasi' }}</p>
+
+                <h3 class="h6 fw-semibold">Sumber</h3>
+                <ul class="mb-0">
+                    @foreach (explode("\n", $case->sources) as $url)
+                        <li class="text-break">
+                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $url }}<span class="visually-hidden"> (buka di tab baru)</span></a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
     <section class="card mt-3" aria-labelledby="judul-bukti">
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="card-title" id="judul-bukti">Barang bukti ({{ $case->evidence->count() }})</h2>

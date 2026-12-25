@@ -61,7 +61,7 @@ class CaseRecord extends Model
     protected $fillable = [
         'case_number', 'title', 'category', 'incident_date', 'recorded_date',
         'investigation_start_date', 'completed_date', 'location', 'description',
-        'summary', 'suspected_motive', 'status', 'archive_deadline',
+        'summary', 'suspected_motive', 'evidence_notes', 'investigators', 'sources', 'status', 'archive_deadline',
         'assigned_to', 'created_by', 'archive_status', 'archived_at', 'archive_reason',
     ];
 
