@@ -1,6 +1,6 @@
 # Sistem Informasi CasesDex dan Dokumentasi Barang Bukti (Laravel 13)
 
-Aplikasi web untuk mengarsipkan kasus, barang bukti fisik/digital, pihak terkait, kronologi, dengan cek integritas SHA-256 dan audit log. Proyek kuliah (RPL), memakai data fiktif saja.
+Aplikasi web untuk mengarsipkan kasus, barang bukti fisik/digital, pihak terkait, kronologi, dengan cek integritas SHA-256 dan audit log. Proyek kuliah (RPL). Data berisi 63 kasus nyata dari sumber publik (`KasusNyataSeeder`, nomor `ARS-...`) dan kasus contoh fiktif (`CaseSeeder`, nomor `AK-...`). Untuk kasus nyata: isi hanya yang tertulis di sumber, selain itu "Belum diverifikasi"; jangan tulis nama pelaku anak, alamat, NIK, atau detail kekerasan sadis.
 
 ## Stack
 - Laravel 13, PHP, MySQL (database `arsip_kasus`), Blade, Chart.js untuk grafik.
