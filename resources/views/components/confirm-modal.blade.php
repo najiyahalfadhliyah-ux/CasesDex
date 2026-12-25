@@ -3,23 +3,13 @@
        <form method="POST" action="..." data-confirm="Arsipkan kasus AK-2026-0001?"
              data-confirm-title="Arsipkan kasus ini?" data-confirm-label="Ya, arsipkan"> @csrf ... </form>
      data-confirm-title dan data-confirm-label opsional. Teks diisi lewat textContent, jadi aman dari HTML. --}}
-<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="confirm-modal-title">Konfirmasi tindakan</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-            </div>
-            <div class="modal-body">
-                <p class="mb-0 text-muted" id="confirm-modal-message"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-confirm-ok>Ya, lanjutkan</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            </div>
-        </div>
-    </div>
-</div>
+<x-modal id="confirm-modal" title="Konfirmasi tindakan" aria-describedby="confirm-modal-message">
+    <p class="mb-0 text-muted" id="confirm-modal-message"></p>
+    <x-slot:footer>
+        <button type="button" class="btn btn-primary" data-confirm-ok>Ya, lanjutkan</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+    </x-slot:footer>
+</x-modal>
 
 <script>
 (function () {
