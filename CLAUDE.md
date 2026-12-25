@@ -43,7 +43,7 @@ Relasi: satu kasus punya banyak evidence/suspects/timeline_events. Satu evidence
 - Setiap aksi penting dicatat ke audit log (Observer atau satu service).
 - Hapus kasus = soft delete oleh admin saja.
 - Data sensitif (pihak terkait, motif, bukti) jangan tampil ke yang tidak berwenang.
-- Seeder: admin `admin`/`password123`, petugas `petugas1`/`password123` (hanya lokal).
+- Seeder: password akun awal `admin` dan `petugas1` diambil dari `SEED_ADMIN_PASSWORD` dan `SEED_PETUGAS_PASSWORD` di `.env` (lewat `config/seeder.php`); `UserSeeder` berhenti kalau kosong. Jangan tulis password di kode atau dokumen.
 
 ## Status pengerjaan
 - [x] Tahap 0: setup, MySQL, GitHub

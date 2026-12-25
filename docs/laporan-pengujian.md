@@ -24,7 +24,7 @@ Metode:
 | T-11 | Di SQLite (lingkungan tes) `evidence.case_id` tidak berindeks, sehingga pencarian nama bukti dengan 5.000 kasus/10.000 bukti butuh 31,7 detik. Di MySQL indeks FK `evidence_case_id_foreign` sudah ada; dengan indeks yang sama hasilnya 171 ms. Kolom `cases.status`, `category`, `incident_date` belum berindeks (data kecil, belum berdampak). | Rendah | migration `cases`, `evidence` | Terima untuk MySQL. Tambah indeks bila data membesar. | Diterima sebagai keterbatasan |
 | T-12 | Login gagal mencatat teks yang diketik di kolom login (maks. 100 karakter). Bila pengguna salah mengetik sandi di kolom login, teks itu masuk audit log. Sandi dari kolom sandi tidak pernah dicatat. | Rendah | `AuthController@login` | Terima (praktik umum, berguna untuk deteksi serangan). | Diterima sebagai keterbatasan |
 | T-13 | Penyimpangan PRD yang disengaja: menu "Barang Bukti" dan "Pihak Terkait" tidak berdiri sendiri (ada di detail kasus); "pengarsipan oleh sistem" tidak dibuat (keputusan Tahap 8, tanpa job otomatis). | Rendah | `layouts/app.blade.php`, `ArchiveController` | Terima, catat di laporan akhir. | Diterima sebagai keterbatasan |
-| T-14 | Kata sandi seeder `password123` tertulis di kode. Hanya untuk lokal; `db:seed` di produksi meminta `--force`. | Rendah | `database/seeders/UserSeeder.php` | Terima; jangan jalankan seeder di server. | Diterima sebagai keterbatasan |
+| T-14 | Kata sandi akun awal pernah tertulis di kode seeder dan masih ada di riwayat Git. | Rendah | `database/seeders/UserSeeder.php`, `config/seeder.php` | Ambil dari `.env` (`SEED_ADMIN_PASSWORD`, `SEED_PETUGAS_PASSWORD`); seeder berhenti kalau kosong. Jangan pakai kata sandi lama di server. | **Diperbaiki** |
 
 ## Butir yang lolos
 
