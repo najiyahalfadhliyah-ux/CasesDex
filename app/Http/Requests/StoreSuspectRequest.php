@@ -20,6 +20,7 @@ class StoreSuspectRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'legal_status' => ['required', Rule::in(array_keys(Suspect::LEGAL_STATUSES))],
             'relation_description' => ['required', 'string', 'max:5000'],
+            'is_minor' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -28,6 +29,7 @@ class StoreSuspectRequest extends FormRequest
         return [
             'required' => ':attribute wajib diisi.',
             'max' => ':attribute maksimal :max karakter.',
+            'boolean' => ':attribute tidak valid.',
             'in' => ':attribute tidak valid.',
         ];
     }
@@ -38,6 +40,7 @@ class StoreSuspectRequest extends FormRequest
             'name' => 'Nama atau nama samaran',
             'legal_status' => 'Status hukum',
             'relation_description' => 'Keterkaitan dengan kasus',
+            'is_minor' => 'Di bawah umur',
         ];
     }
 }

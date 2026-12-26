@@ -57,7 +57,7 @@ class AuditLog extends Model
         'assigned_to' => 'Petugas', 'archive_status' => 'Status arsip', 'archived_at' => 'Tanggal arsip', 'archive_reason' => 'Alasan arsip',
         'name' => 'Nama', 'notes' => 'Catatan', 'recorded_date' => 'Tanggal dicatat',
         'storage_location' => 'Lokasi penyimpanan', 'photo_path' => 'Foto', 'type' => 'Jenis',
-        'legal_status' => 'Status hukum', 'relation_description' => 'Keterangan hubungan',
+        'legal_status' => 'Status hukum', 'is_minor' => 'Di bawah umur', 'relation_description' => 'Keterangan hubungan',
         'event_time' => 'Waktu peristiwa', 'evidence_id' => 'Bukti terkait',
         'email' => 'Email', 'username' => 'Username', 'password' => 'Kata sandi', 'role' => 'Peran',
         'is_active' => 'Status aktif', 'sha256' => 'SHA-256 (asli → hasil hitung)', 'is_match' => 'Hasil', 'original_name' => 'Nama berkas',

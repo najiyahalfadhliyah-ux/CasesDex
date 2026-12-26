@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[UsePolicy(CaseItemPolicy::class)]
 class TimelineEvent extends Model
 {
+    // Perubahan di sini ikut memperbarui updated_at kasus (daftar "Perlu diperbarui")
+    protected $touches = ['case'];
+
     protected $fillable = [
         'case_id', 'event_time', 'title', 'description',
         'evidence_id', 'recorded_by', 'is_active',

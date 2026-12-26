@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CaseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\PublicCaseController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SuspectController;
 use App\Http\Controllers\TimelineEventController;
@@ -14,7 +15,11 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Landing page publik: tamu lihat halaman, yang sudah login langsung ke dashboard
-Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : view('welcome'))->name('home');
+Route::get('/', [PublicCaseController::class, 'home'])->name('home');
+
+// Arsip publik: hanya baca, tanpa login. Hanya kasus lebih dari 6 bulan (scope publiclyVisible).
+Route::get('/public-cases', [PublicCaseController::class, 'index'])->name('public-cases.index');
+Route::get('/public-cases/{caseNumber}', [PublicCaseController::class, 'show'])->name('public-cases.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

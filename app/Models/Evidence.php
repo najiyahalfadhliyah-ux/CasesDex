@@ -11,6 +11,9 @@ class Evidence extends Model
 {
     protected $table = 'evidence';
 
+    // Perubahan di sini ikut memperbarui updated_at kasus (daftar "Perlu diperbarui")
+    protected $touches = ['case'];
+
     public const TYPES = ['fisik' => 'Fisik', 'digital' => 'Digital'];
 
     protected $fillable = [

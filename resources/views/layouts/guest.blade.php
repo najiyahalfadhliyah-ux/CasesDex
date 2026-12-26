@@ -28,6 +28,22 @@
     @yield('content')
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tombol Terang / Gelap: data-bs-theme sudah dipasang di <head>; di sini hanya ganti dan simpan
+        (function () {
+            var root = document.documentElement;
+            var toggle = document.querySelector('[data-theme-toggle]');
+            if (!toggle) return; // halaman tanpa tombol tema
+            function sync() { toggle.setAttribute('aria-pressed', root.getAttribute('data-bs-theme') === 'dark'); }
+            sync();
+            toggle.addEventListener('click', function () {
+                var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-bs-theme', next);
+                try { localStorage.setItem('theme', next); } catch (e) {}
+                sync();
+            });
+        })();
+    </script>
     {{-- Script khusus halaman, mis. Chart.js di dashboard: @push('scripts') --}}
     @stack('scripts')
 </body>

@@ -28,7 +28,17 @@
     </div>
     <div class="col-12">
         <x-textarea name="relation_description" label="Keterkaitan dengan kasus" :value="$suspect->relation_description"
-                    required rows="4" maxlength="5000" />
+                    required rows="4" maxlength="5000"
+                    help="Bisa tampil di halaman publik. Jangan tulis nama anak, alamat, atau NIK." />
+    </div>
+    <div class="col-12">
+        <input type="hidden" name="is_minor" value="0">
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="is_minor" name="is_minor" value="1"
+                   aria-describedby="is_minor-desc" @checked(old('is_minor', $suspect->is_minor))>
+            <label class="form-check-label" for="is_minor">Di bawah umur saat kejadian</label>
+            <div id="is_minor-desc" class="form-text">Namanya tidak ditampilkan di halaman publik.</div>
+        </div>
     </div>
 </div>
 

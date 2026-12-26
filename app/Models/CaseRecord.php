@@ -23,6 +23,9 @@ class CaseRecord extends Model
         'ditangguhkan' => 'Ditangguhkan',
     ];
 
+    // Belum selesai: masih butuh petugas dan pembaruan. 'ditutup' tidak dihitung.
+    public const OPEN_STATUSES = ['dalam_penanganan', 'ditangguhkan'];
+
     public const CATEGORIES = ['Pencurian', 'Penipuan', 'Kejahatan Siber', 'Perusakan', 'Lainnya'];
 
     public const ARCHIVE_STATUSES = ['aktif' => 'Aktif', 'diarsipkan' => 'Diarsipkan'];
@@ -37,6 +40,29 @@ class CaseRecord extends Model
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return $user->role === 'admin' ? $query : $query->where('assigned_to', $user->id);
+    }
+
+    // Boleh dilihat publik tanpa login: lebih dari 6 bulan sejak mulai investigasi.
+    // Kasus nonaktif sudah tersaring oleh SoftDeletes.
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->whereDate('investigation_start_date', '<', today()->subMonthsNoOverflow(6));
+    }
+
+    // Lebih dari 6 bulan, belum selesai, dan tidak punya petugas aktif
+    public function scopeNeedsOfficer(Builder $query): Builder
+    {
+        return $query->publiclyVisible()
+            ->whereIn('status', self::OPEN_STATUSES)
+            ->whereDoesntHave('officer', fn ($q) => $q->where('role', 'petugas')->where('is_active', true));
+    }
+
+    // Versi per kasus dari aturan "wajib punya petugas", dipakai validasi form
+    public function requiresOfficer(): bool
+    {
+        return $this->assigned_to === null
+            && in_array($this->status, self::OPEN_STATUSES, true)
+            && $this->investigation_start_date?->lt(today()->subMonthsNoOverflow(6));
     }
 
     // Pencarian + filter daftar kasus. Selalu dipakai SETELAH visibleTo(); semua nilai lewat binding (aman SQL injection).
