@@ -18,13 +18,18 @@
 @section('content')
 <a href="#konten" class="skip-link">Lewati ke konten</a>
 
+{{-- Dipasang sebelum sidebar digambar agar tidak berkedip saat pindah halaman --}}
+<script>try { document.documentElement.toggleAttribute('data-sidebar-mini', localStorage.getItem('sidebar') === 'mini'); } catch (e) {}</script>
+
 <div class="d-flex min-vh-100">
-    {{-- offcanvas-lg: menetap di layar besar, jadi menu geser di bawah 992px --}}
+    {{-- Kolom ikon + panel nama menu. Bisa dilipat jadi ikon saja (html[data-sidebar-mini]).
+         offcanvas-lg: menetap di layar besar, jadi menu geser di bawah 992px --}}
     <aside class="offcanvas-lg offcanvas-start sidebar" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
         <div class="offcanvas-header">
             <a href="{{ route('dashboard') }}" class="brand" id="sidebarLabel">
-                <x-logo type="simbol" height="44" />
-                <span>
+                {{-- Selalu versi gelap: kolom ikon gelap di kedua tema --}}
+                <span class="nav-icon"><img src="{{ asset('images/logo-simbol-gelap.png') }}" alt="" height="40"></span>
+                <span class="nav-label">
                     <span class="brand-name">CasesDex</span>
                     <span class="brand-sub">Arsip digital</span>
                 </span>
@@ -34,30 +39,29 @@
 
         <div class="offcanvas-body">
             <nav class="nav flex-column" aria-label="Menu utama">
-                <div class="nav-section">Ruang kerja</div>
                 @foreach ($menu as [$route, $patterns, $icon, $label, $adminOnly])
                     @continue($adminOnly && ! $isAdmin)
                     @php($active = request()->routeIs(...$patterns))
                     <a @class(['nav-link', 'active' => $active]) href="{{ route($route) }}" @if ($active) aria-current="page" @endif>
-                        <i class="bi bi-{{ $icon }}" aria-hidden="true"></i> {{ $label }}
+                        <i class="nav-icon bi bi-{{ $icon }}" aria-hidden="true"></i><span class="nav-label">{{ $label }}</span>
                     </a>
                 @endforeach
             </nav>
 
             <div class="sidebar-note">
                 <p class="sidebar-note-title">Akses terkendali</p>
-                <p class="mb-0">Data fiktif untuk demonstrasi. Hanya pengguna berwenang.</p>
+                <p class="mb-0">Data untuk demonstrasi. Hanya pengguna berwenang.</p>
             </div>
 
             <nav class="nav flex-column sidebar-footer" aria-label="Akun">
                 <a @class(['nav-link', 'active' => request()->routeIs('account.*')]) href="{{ route('account.edit') }}"
                    @if (request()->routeIs('account.*')) aria-current="page" @endif>
-                    <i class="bi bi-gear" aria-hidden="true"></i> Pengaturan akun
+                    <i class="nav-icon bi bi-gear" aria-hidden="true"></i><span class="nav-label">Pengaturan akun</span>
                 </a>
                 <form action="{{ route('logout') }}" method="POST" class="m-0">
                     @csrf
-                    <button type="submit" class="nav-link w-100 border-0 bg-transparent text-start">
-                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Keluar
+                    <button type="submit" class="nav-link w-100">
+                        <i class="nav-icon bi bi-box-arrow-right" aria-hidden="true"></i><span class="nav-label">Keluar</span>
                     </button>
                 </form>
             </nav>
@@ -68,6 +72,9 @@
         <header class="app-navbar">
             <button class="btn btn-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Buka menu">
                 <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <button class="btn btn-secondary d-none d-lg-inline-flex" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Panel nama menu">
+                <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
             </button>
 
             <div class="app-location">
@@ -100,3 +107,27 @@
 
 <x-confirm-modal />
 @endsection
+
+@push('scripts')
+<script>
+    // Lipat / buka panel nama menu; pilihan disimpan di browser. Tooltip hanya muncul saat dilipat.
+    (function () {
+        const root = document.documentElement;
+        const toggle = document.querySelector('[data-sidebar-toggle]');
+        const isMini = () => root.hasAttribute('data-sidebar-mini');
+        const sync = () => toggle.setAttribute('aria-expanded', !isMini());
+        sync();
+        toggle.addEventListener('click', () => {
+            root.toggleAttribute('data-sidebar-mini');
+            try { localStorage.setItem('sidebar', isMini() ? 'mini' : 'penuh'); } catch (e) {}
+            sync();
+        });
+
+        const desktop = matchMedia('(min-width: 992px)');
+        document.querySelectorAll('.sidebar .nav-link').forEach((link) => new bootstrap.Tooltip(link, {
+            placement: 'right',
+            title: () => (isMini() && desktop.matches ? link.querySelector('.nav-label').textContent : ''),
+        }));
+    })();
+</script>
+@endpush

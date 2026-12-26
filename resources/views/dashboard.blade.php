@@ -14,6 +14,7 @@
 @endphp
 
 @section('page')
+<div class="dashboard">
     <div class="page-header">
         <div>
             <h1 class="h3 mb-1">Selamat datang, {{ auth()->user()->name }}</h1>
@@ -114,8 +115,8 @@
         <div class="row g-3 mb-4">
             <div class="col-lg-8">
                 <x-card title="Kasus per tahun kejadian" class="h-100">
-                    <div class="chart-box">
-                        <canvas id="chartTahun" role="img" aria-label="Grafik batang jumlah kasus per tahun: {{ $describe($stats['by_year']) }}."></canvas>
+                    <div class="chart-box chart-box-year">
+                        <canvas id="chartTahun" role="img" aria-label="Grafik area jumlah kasus per tahun: {{ $describe($stats['by_year']) }}."></canvas>
                     </div>
                     <details class="chart-data">
                         <summary>Lihat data sebagai tabel</summary>
@@ -125,13 +126,23 @@
             </div>
             <div class="col-lg-4">
                 <x-card title="Kasus per kategori" class="h-100">
-                    <div class="chart-box">
+                    <div class="chart-box chart-box-donut">
+                        <div class="donut-total" aria-hidden="true">
+                            <span class="donut-total-value">{{ $summary['total'] }}</span>
+                            <span class="donut-total-label">Total kasus</span>
+                        </div>
                         <canvas id="chartKategori" role="img" aria-label="Grafik lingkaran kasus per kategori: {{ $describe($stats['by_category']) }}."></canvas>
                     </div>
-                    <details class="chart-data">
-                        <summary>Lihat data sebagai tabel</summary>
-                        <div class="table-responsive"><x-stat-table :rows="$stats['by_category']" label="Kategori" caption="Kasus per kategori" /></div>
-                    </details>
+                    {{-- Legenda sekaligus data lengkap: warna, nama, jumlah, persentase --}}
+                    <ul class="chart-legend list-unstyled mb-0">
+                        @foreach ($stats['by_category'] as $category => $count)
+                            <li>
+                                <span class="chart-legend-dot" style="background: var(--chart-{{ $loop->iteration }})" aria-hidden="true"></span>
+                                <span>{{ $category }}</span>
+                                <span class="chart-legend-value"><strong>{{ $count }}</strong> ({{ $percent($count) }}%)</span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </x-card>
             </div>
         </div>
@@ -139,15 +150,24 @@
 
     <div class="row g-3 mb-4">
         @if ($hasData)
-            <div class="col-lg-8">
+            <div class="col-lg-4">
                 <x-card title="Kasus per status" class="h-100">
-                    <div class="chart-box">
-                        <canvas id="chartKasus" role="img" aria-label="Grafik batang kasus per status: {{ $describe($stats['by_status'], CaseRecord::STATUSES) }}."></canvas>
+                    <div class="status-list">
+                        {{-- Selesai dan dalam penanganan selalu tampil; status lain hanya bila ada kasusnya --}}
+                        @foreach (['selesai', 'dalam_penanganan', 'ditangguhkan', 'ditutup'] as $status)
+                            @php($count = $stats['by_status'][$status])
+                            @continue($count === 0 && ! in_array($status, ['selesai', 'dalam_penanganan']))
+                            <div>
+                                <div class="status-list-row">
+                                    <x-status-badge :status="$status" />
+                                    <span class="tabular-nums"><strong>{{ $count }}</strong> dari {{ $summary['total'] }} kasus ({{ $percent($count) }}%)</span>
+                                </div>
+                                <div class="progress" role="progressbar" aria-label="{{ CaseRecord::STATUSES[$status] }}" aria-valuenow="{{ $percent($count) }}" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar" style="width: {{ $percent($count) }}%; background: var(--status-{{ str_replace('_', '-', $status) }})"></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
-                    <details class="chart-data">
-                        <summary>Lihat data sebagai tabel</summary>
-                        <div class="table-responsive"><x-stat-table :rows="$stats['by_status']" label="Status" :labels="CaseRecord::STATUSES" caption="Kasus per status" /></div>
-                    </details>
                 </x-card>
             </div>
         @else
@@ -166,7 +186,7 @@
             </div>
         @endif
 
-        <div class="col-lg-4">
+        <div class="{{ $hasData ? 'col-lg-8' : 'col-lg-4' }}">
             <x-card class="h-100">
                 <x-slot:actions>
                     <div>
@@ -245,6 +265,7 @@
             @endforelse
         </x-table>
     </x-card>
+</div>
 @endsection
 
 @if ($hasData)
@@ -255,8 +276,11 @@
             // Data dari server (direktif json Blade meng-escape karakter berbahaya untuk konteks script)
             const byYear = @json($stats['by_year']);
             const byCategory = @json($stats['by_category']);
-            const byStatus = @json($stats['by_status']);
-            const statusLabels = @json(CaseRecord::STATUSES);
+
+            // Tahun tanpa kasus tetap digambar sebagai 0 supaya jarak antar tahun benar
+            const known = Object.keys(byYear).map(Number);
+            const first = Math.min(...known);
+            const years = Array.from({ length: Math.max(...known) - first + 1 }, (_, i) => first + i);
 
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
             let charts = [];
@@ -271,22 +295,47 @@
                 Chart.defaults.color = token('--muted');
                 Chart.defaults.borderColor = token('--border');
 
-                // Satu seri: tanpa legenda (judul kartu sudah menamai), sumbu y bilangan bulat, grid samar
-                const barOptions = {
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: token('--border') } },
-                    },
+                const tooltip = {
+                    backgroundColor: token('--surface'), borderColor: token('--accent'), borderWidth: 1,
+                    titleColor: token('--text'), bodyColor: token('--text'),
+                    titleFont: { size: 14 }, bodyFont: { size: 14 }, padding: 12, cornerRadius: 10, displayColors: false,
                 };
-                const bar = { borderRadius: 6, maxBarThickness: 48 };
+                const rgb = token('--accent-rgb');
 
                 charts = [
                     new Chart(document.getElementById('chartTahun'), {
-                        type: 'bar',
-                        data: { labels: Object.keys(byYear), datasets: [{ label: 'Jumlah kasus', data: Object.values(byYear), backgroundColor: token('--accent'), ...bar }] },
-                        options: barOptions,
+                        type: 'line',
+                        data: {
+                            labels: years,
+                            datasets: [{
+                                data: years.map((y) => byYear[y] ?? 0),
+                                cubicInterpolationMode: 'monotone', // halus, tetapi tidak pernah turun di bawah nol
+                                borderColor: token('--accent'), borderWidth: 2.5,
+                                fill: 'origin',
+                                backgroundColor: ({ chart: { ctx, chartArea } }) => {
+                                    if (!chartArea) return 'transparent'; // ukuran grafik belum dihitung
+                                    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                                    gradient.addColorStop(0, `rgba(${rgb}, .5)`);
+                                    gradient.addColorStop(1, `rgba(${rgb}, .02)`);
+                                    return gradient;
+                                },
+                                pointRadius: ({ raw }) => (raw > 0 ? 3 : 0),
+                                pointBackgroundColor: token('--accent'),
+                                pointHoverRadius: 6, pointHoverBorderWidth: 2, pointHoverBorderColor: token('--surface'),
+                            }],
+                        },
+                        options: {
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { ...tooltip, callbacks: { title: ([item]) => 'Tahun ' + item.label, label: (item) => item.raw + ' kasus' } },
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 16 } },
+                                y: { min: 0, grace: '10%', ticks: { precision: 0 }, border: { display: false } },
+                            },
+                        },
                     }),
                     // Warna kategori mengikuti urutan konstanta (tetap per kategori, tidak berubah walau datanya 0)
                     new Chart(document.getElementById('chartKategori'), {
@@ -294,32 +343,20 @@
                         data: {
                             labels: Object.keys(byCategory),
                             datasets: [{
-                                label: 'Jumlah kasus',
                                 data: Object.values(byCategory),
                                 backgroundColor: Object.keys(byCategory).map((_, i) => token('--chart-' + (i + 1))),
-                                borderColor: token('--surface'), borderWidth: 2,
+                                borderWidth: 0, spacing: 3, borderRadius: 4, hoverOffset: 6,
                             }],
                         },
-                        options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } } },
-                    }),
-                    // Status: warna sama dengan badge; nama status ada di sumbu x, jadi tidak bergantung warna
-                    new Chart(document.getElementById('chartKasus'), {
-                        type: 'bar',
-                        data: {
-                            labels: Object.keys(byStatus).map((k) => statusLabels[k] ?? k),
-                            datasets: [{
-                                label: 'Jumlah kasus',
-                                data: Object.values(byStatus),
-                                backgroundColor: Object.keys(byStatus).map((k) => token('--status-' + k.replaceAll('_', '-'))),
-                                ...bar,
-                            }],
+                        options: {
+                            maintainAspectRatio: false, cutout: '72%', layout: { padding: 6 },
+                            plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (item) => item.raw + ' kasus' } } },
                         },
-                        options: barOptions,
                     }),
                 ];
             }
 
-            render();
+            document.fonts.ready.then(render); // tunggu font agar label sumbu tidak terpotong
             new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
         })();
     </script>
