@@ -158,7 +158,7 @@ h1, h2, h3, .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 600; 
 .stat-card .stat-label { color: var(--muted); font-size: .8125rem; font-weight: 500; }
 .stat-card .stat-note { color: var(--muted); font-size: .75rem; margin-top: var(--space-1); }
 .min-w-0 { min-width: 0; }
-.table-responsive { overflow-y: hidden; } /* caption tersembunyi menambah tinggi 1px dan memunculkan scrollbar */
+.table-responsive { position: relative; overflow-y: hidden; } /* caption tersembunyi menambah tinggi 1px dan memunculkan scrollbar */
 
 /* Judul halaman + aksi; aksi turun ke bawah di layar kecil */
 .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
@@ -807,6 +807,13 @@ h1, h2, h3, .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 600; 
 .case-search > .bi { position: absolute; left: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .case-search .form-control { padding-left: 2.75rem; min-height: 44px; }
 .case-toolbar .btn { min-height: 44px; }
+/* Halaman daftar kasus: kolom cari di kiri dengan tombol di dalamnya, tombol lain di kanan */
+#case-search .case-search { flex: 0 1 380px; margin-right: auto; }
+#case-search .case-search .form-control { padding: .375rem 3rem .375rem var(--space-5); border-radius: 999px; background-color: var(--surface); }
+.case-search > button { position: absolute; right: 0; top: 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--accent); }
+.breadcrumb { --bs-breadcrumb-divider-color: var(--muted); --bs-breadcrumb-item-active-color: var(--text); --bs-breadcrumb-divider: "\203A"; font-size: .875rem; }
+.breadcrumb a { text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
 .filter-count {
     display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; margin-left: var(--space-1);
     border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .75rem; font-weight: 600;
@@ -830,20 +837,41 @@ h1, h2, h3, .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 600; 
 .row-actions { text-align: right; white-space: nowrap; }
 .row-actions .btn + .btn { margin-left: var(--space-1); }
 
-/* Di bawah 768px setiap baris jadi kartu: label kolom dari data-label */
-@media (max-width: 767.98px) {
-    .table-stack thead { display: none; }
-    .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
-    .table-stack tr { padding: var(--space-4); border-bottom: 1px solid var(--border); }
-    .table-stack tbody tr:last-child { border-bottom: 0; }
-    .table-stack td { padding: var(--space-1) 0; border: 0; white-space: normal; }
-    .table-stack td[data-label] { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--space-3); }
-    .table-stack td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .8125rem; font-weight: 500; }
-    .table-stack td.row-actions { text-align: left; padding-top: var(--space-3); }
-    .table-stack tr.row-empty { padding: 0; }
+/* Tabel tanpa kartu: header membulat, baris selang-seling, seluruh baris bisa diklik */
+.case-table { border-collapse: separate; border-spacing: 0 var(--space-1); }
+.case-table > :not(caption) > * > * { border: 0; }
+.case-table thead th { background: var(--rail); color: #fff; font-weight: 600; }
+.case-table tr > :first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); padding-left: var(--space-5); }
+.case-table tr > :last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.case-table tbody tr:not(.row-empty) { cursor: pointer; }
+.case-table tbody td { font-size: .9375rem; padding-block: var(--space-3); transition: background-color .15s ease; }
+.case-table tbody tr:nth-child(even) td { background: var(--surface); }
+.case-table tbody tr:not(.row-empty):is(:hover, :focus-within) td { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.case-table tbody tr:hover .case-number { text-decoration: underline !important; }
+/* Fokus keyboard di nomor kasus menandai seluruh baris */
+.case-table tr:has(.case-number:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-md); }
+.case-table .case-number:focus-visible { outline: 0; }
+
+.case-table .empty-state .btn .bi { display: inline; font-size: 1em; margin: 0; color: inherit; opacity: 1; }
+@media (max-width: 1399.98px) { .case-table tbody td { font-size: .875rem; } .case-table tr > :not(:first-child) { padding-inline: 10px; } }
+
+/* Di bawah 1200px setiap baris jadi kartu (dua kolom, satu kolom di ponsel): label kolom dari data-label */
+@media (max-width: 1199.98px) {
+    .case-table thead { display: none; }
+    .case-table tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-3); }
+    .case-table tbody .row-empty { grid-column: 1 / -1; }
+    .case-table, .case-table tr, .case-table td { display: block; width: 100%; }
+    .case-table tbody tr:not(.row-empty) { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+    .case-table tbody tr:not(.row-empty):is(:hover, :focus-within, :active) { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-color: var(--accent); }
+    .case-table tbody tr td, .case-table tbody tr:not(.row-empty) td { padding: var(--space-1) 0; background: none !important; white-space: normal; }
+    .case-table td[data-label] { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--space-3); }
+    .case-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .8125rem; font-weight: 500; }
+    .case-table tbody tr td.row-actions { text-align: left; padding-top: var(--space-3); }
 }
 
 /* Pagination */
+.per-page { display: flex; align-items: center; gap: var(--space-2); font-size: .875rem; color: var(--muted); }
+.per-page .form-select { width: auto; min-height: 40px; padding-block: .25rem; }
 .pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
 .pagination {
     --bs-pagination-color: var(--text);

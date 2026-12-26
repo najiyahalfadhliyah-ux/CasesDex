@@ -29,7 +29,7 @@ class CaseController extends Controller
             ->with('officer')
             // Nomor terbesar di atas. Format AK-TAHUN-0001 selalu sama panjang, jadi urut teks = urut nomor
             ->orderByDesc('case_number')
-            ->paginate(15)
+            ->paginate((int) ($filters['per_page'] ?? CaseSearchRequest::PER_PAGE[0]))
             ->withQueryString(); // filter tetap terbawa saat pindah halaman
 
         return view('cases.index', compact('cases', 'filters'));

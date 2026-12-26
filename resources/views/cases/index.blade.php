@@ -9,7 +9,7 @@
 @php
     $isAdmin = auth()->user()->role === 'admin';
     // Filter aktif untuk keadaan "Hasil pencarian". archive_status=aktif adalah bawaan, jadi tidak dihitung.
-    $active = Arr::where($filters, fn ($v, $k) => filled($v) && ! ($k === 'archive_status' && $v === 'aktif'));
+    $active = Arr::where(Arr::except($filters, 'per_page'), fn ($v, $k) => filled($v) && ! ($k === 'archive_status' && $v === 'aktif'));
     $filterCount = count(Arr::except($active, 'q'));
     $chipLabel = fn ($k, $v) => match ($k) {
         'q' => "Kata kunci: “{$v}”",
@@ -24,15 +24,20 @@
 @endphp
 
 @section('page')
-    <div class="page-header">
-        <div>
-            <h1 class="h3 mb-1">Daftar kasus</h1>
-            <p class="text-muted mb-0">{{ $isAdmin ? 'Semua kasus yang tercatat.' : 'Kasus yang ditugaskan kepada Anda.' }}</p>
-        </div>
-        @can('create', CaseRecord::class)
-            <x-button icon="folder-plus" :href="route('cases.create')">Tambah kasus</x-button>
-        @endcan
-    </div>
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+            @if ($active)
+                <li class="breadcrumb-item"><a href="{{ route('cases.index') }}">Daftar kasus</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Hasil pencarian</li>
+            @else
+                <li class="breadcrumb-item active" aria-current="page">Daftar kasus</li>
+            @endif
+        </ol>
+    </nav>
+
+    <h1 class="h3 mb-1">Daftar kasus</h1>
+    <p class="text-muted mb-4">{{ $isAdmin ? 'Semua kasus yang tercatat.' : 'Kasus yang ditugaskan kepada Anda.' }} Urutan: nomor kasus terbaru.</p>
 
     <x-flash />
 
@@ -41,11 +46,11 @@
         <div class="case-toolbar">
             <div class="case-search">
                 <label for="q" class="visually-hidden">Kata kunci</label>
-                <i class="bi bi-search" aria-hidden="true"></i>
                 <input id="q" name="q" type="search" value="{{ old('q', $filters['q'] ?? null) }}" maxlength="100"
-                       class="form-control @error('q') is-invalid @enderror" placeholder="Cari nomor kasus, judul, nama bukti, atau berkas"
+                       class="form-control @error('q') is-invalid @enderror" placeholder="Cari nomor, judul, atau bukti"
                        aria-describedby="q-desc">
                 <span id="q-desc" class="visually-hidden">Nomor kasus, judul kasus, nama bukti, atau nama berkas.</span>
+                <button type="submit" aria-label="Cari"><i class="bi bi-search" aria-hidden="true"></i></button>
             </div>
             <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#filter-modal">
                 <i class="bi bi-sliders" aria-hidden="true"></i> Filter
@@ -53,7 +58,9 @@
                     <span class="filter-count">{{ $filterCount }}<span class="visually-hidden"> filter aktif</span></span>
                 @endif
             </button>
-            <x-button icon="search">Cari</x-button>
+            @can('create', CaseRecord::class)
+                <x-button icon="folder-plus" :href="route('cases.create')">Tambah kasus</x-button>
+            @endcan
         </div>
         @error('q')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
 
@@ -81,7 +88,7 @@
             </div>
             <x-slot:footer>
                 <x-button icon="check2">Terapkan filter</x-button>
-                <a href="{{ route('cases.index', Arr::only($filters, 'q')) }}" class="btn btn-ghost">Hapus filter</a>
+                <a href="{{ route('cases.index', Arr::only($filters, ['q', 'per_page'])) }}" class="btn btn-ghost">Hapus filter</a>
             </x-slot:footer>
         </x-modal>
     </form>
@@ -100,86 +107,75 @@
                     </li>
                 @endforeach
             </ul>
-            <a href="{{ route('cases.index') }}" class="btn btn-sm btn-ghost ms-auto"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Atur ulang</a>
+            <a href="{{ route('cases.index', Arr::only($filters, 'per_page')) }}" class="btn btn-sm btn-ghost ms-auto"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Atur ulang</a>
         </div>
     @endif
 
-    <x-card :body="false">
-        <x-slot:actions>
-            <h2 class="card-title">{{ $active ? 'Hasil pencarian' : 'Semua kasus' }}</h2>
-            <span class="small text-muted"><i class="bi bi-sort-down" aria-hidden="true"></i> Urutan: nomor kasus terbaru</span>
-        </x-slot:actions>
-        <x-table caption="Daftar kasus" class="table-stack">
-            <x-slot:head>
-                <tr>
-                    <th scope="col">No. kasus</th>
-                    <th scope="col">Judul</th>
-                    <th scope="col">Kategori</th>
-                    <th scope="col">Status</th>
-                    {{-- Petugas hanya melihat kasusnya sendiri, jadi kolom ini khusus admin --}}
-                    @if ($isAdmin)
-                        <th scope="col" class="d-none d-md-table-cell">Petugas</th>
-                    @endif
-                    <th scope="col">Tgl. kejadian</th>
-                    <th scope="col"><span class="visually-hidden">Aksi</span></th>
-                </tr>
-            </x-slot:head>
-            @forelse ($cases as $case)
-                <tr>
-                    <td data-label="No. kasus" class="text-nowrap">
-                        <a href="{{ route('cases.show', $case) }}" class="case-number text-decoration-none">{{ $case->case_number }}</a>
-                    </td>
-                    <td data-label="Judul">{{ $case->title }}</td>
-                    <td data-label="Kategori">{{ $case->category }}</td>
-                    <td data-label="Status">
-                        <span class="d-inline-flex flex-wrap gap-1">
-                            <x-status-badge :status="$case->status" />
-                            @if ($case->archive_status === 'diarsipkan')
-                                <span class="badge-status badge-arsip">Diarsipkan</span>
-                            @endif
-                        </span>
-                    </td>
-                    @if ($isAdmin)
-                        <td data-label="Petugas">{{ $case->officer?->name ?? 'Belum ditugaskan' }}</td>
-                    @endif
-                    <td data-label="Tgl. kejadian" class="text-nowrap tabular-nums">{{ $case->incident_date->format('d/m/Y') }}</td>
-                    <td class="row-actions">
-                        <x-button variant="secondary" size="sm" icon="eye" :href="route('cases.show', $case)">Detail</x-button>
-                        @can('update', $case)
-                            <x-button variant="ghost" size="sm" icon="pencil" :href="route('cases.edit', $case)">Ubah</x-button>
-                        @endcan
-                    </td>
-                </tr>
-            @empty
-                <tr class="row-empty">
-                    <td colspan="{{ $columns }}" class="empty-state">
-                        @if ($active)
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <strong class="d-block text-body mb-1">Tidak ada kasus yang cocok</strong>
-                            Ubah kata kunci atau hapus sebagian filter.
-                            <div class="mt-3"><x-button variant="secondary" size="sm" icon="arrow-counterclockwise" :href="route('cases.index')">Atur ulang pencarian</x-button></div>
-                        @elseif (auth()->user()->can('create', CaseRecord::class))
-                            <i class="bi bi-folder-plus" aria-hidden="true"></i>
-                            <strong class="d-block text-body mb-1">Belum ada kasus</strong>
-                            Kasus yang dicatat akan tampil di sini.
-                            <div class="mt-3"><x-button size="sm" icon="plus-lg" :href="route('cases.create')">Tambah kasus pertama</x-button></div>
-                        @else
-                            <i class="bi bi-inbox" aria-hidden="true"></i>
-                            <strong class="d-block text-body mb-1">Belum ada kasus</strong>
-                            Belum ada kasus aktif yang ditugaskan kepada Anda.
+    <x-table caption="Daftar kasus" class="case-table">
+        <x-slot:head>
+            <tr>
+                <th scope="col">No. kasus</th>
+                <th scope="col">Judul</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Status</th>
+                {{-- Petugas hanya melihat kasusnya sendiri, jadi kolom ini khusus admin --}}
+                @if ($isAdmin)
+                    <th scope="col" class="d-none d-md-table-cell">Petugas</th>
+                @endif
+                <th scope="col">Tgl. kejadian</th>
+                <th scope="col"><span class="visually-hidden">Aksi</span></th>
+            </tr>
+        </x-slot:head>
+        @forelse ($cases as $case)
+            <tr>
+                <td data-label="No. kasus" class="text-nowrap">
+                    <a href="{{ route('cases.show', $case) }}" class="case-number text-decoration-none">{{ $case->case_number }}</a>
+                </td>
+                <td data-label="Judul">{{ $case->title }}</td>
+                <td data-label="Kategori">{{ $case->category }}</td>
+                <td data-label="Status">
+                    <span class="d-inline-flex flex-wrap gap-1">
+                        <x-status-badge :status="$case->status" />
+                        @if ($case->archive_status === 'diarsipkan')
+                            <span class="badge-status badge-arsip">Diarsipkan</span>
                         @endif
-                    </td>
-                </tr>
-            @endforelse
-        </x-table>
-    </x-card>
+                    </span>
+                </td>
+                @if ($isAdmin)
+                    <td data-label="Petugas">{{ $case->officer?->name ?? 'Belum ditugaskan' }}</td>
+                @endif
+                <td data-label="Tgl. kejadian" class="text-nowrap tabular-nums">{{ $case->incident_date->format('d/m/Y') }}</td>
+                <td class="row-actions">
+                    <x-button variant="secondary" size="sm" icon="eye" :href="route('cases.show', $case)">Detail</x-button>
+                    @can('update', $case)
+                        <x-button variant="ghost" size="sm" icon="pencil" :href="route('cases.edit', $case)">Ubah</x-button>
+                    @endcan
+                </td>
+            </tr>
+        @empty
+            <tr class="row-empty">
+                <td colspan="{{ $columns }}" class="empty-state">
+                    @if ($active)
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <strong class="d-block text-body mb-1">Tidak ada kasus yang cocok</strong>
+                        Ubah kata kunci atau hapus sebagian filter.
+                        <div class="mt-3"><x-button variant="secondary" size="sm" icon="arrow-counterclockwise" :href="route('cases.index')">Atur ulang pencarian</x-button></div>
+                    @elseif (auth()->user()->can('create', CaseRecord::class))
+                        <i class="bi bi-folder-plus" aria-hidden="true"></i>
+                        <strong class="d-block text-body mb-1">Belum ada kasus</strong>
+                        Kasus yang dicatat akan tampil di sini.
+                        <div class="mt-3"><x-button size="sm" icon="plus-lg" :href="route('cases.create')">Tambah kasus pertama</x-button></div>
+                    @else
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <strong class="d-block text-body mb-1">Belum ada kasus</strong>
+                        Belum ada kasus aktif yang ditugaskan kepada Anda.
+                    @endif
+                </td>
+            </tr>
+        @endforelse
+    </x-table>
 
-    @if ($cases->hasPages())
-        <div class="pagination-bar">
-            <p class="small text-muted mb-0 tabular-nums">Menampilkan {{ $cases->firstItem() }}–{{ $cases->lastItem() }} dari {{ $cases->total() }} kasus</p>
-            {{ $cases->onEachSide(1)->links('partials.pagination') }}
-        </div>
-    @endif
+    @include('partials.case-table-footer')
 @endsection
 
 {{-- Ada error validasi filter (mis. tahun di luar rentang): buka modal lagi agar pesannya terlihat --}}

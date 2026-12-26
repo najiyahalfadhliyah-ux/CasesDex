@@ -72,6 +72,17 @@ class CaseSearchArchiveTest extends TestCase
         $this->get('/cases?category=Perusakan')->assertSee('category=Perusakan&amp;page=2', false);
     }
 
+    public function test_jumlah_per_halaman_bisa_dipilih_dan_terbawa_ke_paginasi(): void
+    {
+        $this->actingAs($this->admin);
+        CaseRecord::factory()->count(30)->create(['category' => 'Perusakan']);
+
+        $this->get('/cases')->assertViewHas('cases', fn ($c) => $c->count() === 15);
+        $this->get('/cases?category=Perusakan&per_page=25')->assertViewHas('cases', fn ($c) => $c->count() === 25)
+            ->assertSee('category=Perusakan&amp;per_page=25&amp;page=2', false);
+        $this->get('/cases?per_page=9999')->assertSessionHasErrors('per_page');
+    }
+
     public function test_kasus_diarsipkan_hilang_dari_daftar_aktif_tapi_bisa_dicari(): void
     {
         $this->milikSaya->update(['archive_status' => 'diarsipkan', 'archived_at' => today(), 'archive_reason' => 'mencapai_6_bulan']);
