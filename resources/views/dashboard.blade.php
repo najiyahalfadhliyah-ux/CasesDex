@@ -48,6 +48,68 @@
         @endforeach
     </div>
 
+    @if ($isAdmin)
+        <x-card title="Belum ditugaskan ({{ $unassigned->count() }})" :body="false" class="mb-4">
+            <x-table caption="Kasus lebih dari 6 bulan, belum selesai, tanpa petugas aktif">
+                <x-slot:head>
+                    <tr>
+                        <th scope="col">No. kasus</th>
+                        <th scope="col">Judul</th>
+                        <th scope="col">Petugas</th>
+                        <th scope="col"><span class="visually-hidden">Aksi</span></th>
+                    </tr>
+                </x-slot:head>
+                @forelse ($unassigned as $case)
+                    <tr>
+                        <td class="text-nowrap"><a href="{{ route('cases.show', $case) }}" class="case-number text-decoration-none">{{ $case->case_number }}</a></td>
+                        <td>{{ $case->title }}</td>
+                        <td>{{ $case->officer ? "{$case->officer->name} (nonaktif)" : 'Belum ada' }}</td>
+                        <td class="text-end">
+                            <a href="{{ route('cases.edit', $case) }}#assigned_to" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-person-plus" aria-hidden="true"></i> Tugaskan
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            <i class="bi bi-person-check" aria-hidden="true"></i>
+                            Semua kasus lebih dari 6 bulan yang belum selesai sudah punya petugas.
+                        </td>
+                    </tr>
+                @endforelse
+            </x-table>
+        </x-card>
+    @else
+        <x-card title="Perlu diperbarui ({{ $outdated->count() }})" :body="false" class="mb-4">
+            <x-table caption="Kasus Anda yang belum selesai, dari yang paling lama tidak diperbarui">
+                <x-slot:head>
+                    <tr>
+                        <th scope="col">No. kasus</th>
+                        <th scope="col">Judul</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Terakhir diperbarui</th>
+                    </tr>
+                </x-slot:head>
+                @forelse ($outdated as $case)
+                    <tr>
+                        <td class="text-nowrap"><a href="{{ route('cases.show', $case) }}" class="case-number text-decoration-none">{{ $case->case_number }}</a></td>
+                        <td>{{ $case->title }}</td>
+                        <td class="text-nowrap"><x-status-badge :status="$case->status" /></td>
+                        <td class="text-nowrap tabular-nums">{{ $case->updated_at->format('d/m/Y') }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Tidak ada kasus Anda yang perlu diperbarui.
+                        </td>
+                    </tr>
+                @endforelse
+            </x-table>
+        </x-card>
+    @endif
+
     @if ($hasData)
         <div class="row g-3 mb-4">
             <div class="col-lg-8">

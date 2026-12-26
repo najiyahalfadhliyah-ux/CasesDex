@@ -166,7 +166,7 @@ class CaseManagementTest extends TestCase
     public function test_ubah_status_dari_detail_dan_selesai_wajib_tanggal(): void
     {
         $case = CaseRecord::factory()->create(['assigned_to' => $this->petugas->id]);
-        $lain = CaseRecord::factory()->create();
+        $lain = CaseRecord::factory()->create(['assigned_to' => User::factory()->create()->id]);
 
         $this->actingAs($this->petugas)->get("/cases/{$case->id}")->assertSee('Simpan status');
 

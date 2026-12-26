@@ -6,6 +6,7 @@ use App\Models\CaseRecord;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Validator;
 
 class StoreCaseRequest extends FormRequest
 {
@@ -29,6 +30,26 @@ class StoreCaseRequest extends FormRequest
             'completed_date' => ['nullable', 'required_if:status,selesai', 'date', 'after_or_equal:investigation_start_date'],
             'assigned_to' => ['nullable', $this->officerRule()],
         ];
+    }
+
+    // Kasus lebih dari 6 bulan yang belum selesai wajib punya petugas. Berlaku juga untuk ubah kasus dan ubah status.
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            // Salinan kasus dengan nilai baru dari form; kasus aslinya tidak disentuh
+            $case = (clone ($this->route('case') ?? new CaseRecord))
+                ->fill($this->only('investigation_start_date', 'status', 'assigned_to'));
+
+            if ($case->requiresOfficer()) {
+                // Form ubah status tidak punya kolom petugas, jadi pesannya di bawah kolom status
+                $field = array_key_exists('assigned_to', $this->rules()) ? 'assigned_to' : 'status';
+                $validator->errors()->add($field, 'Kasus lebih dari 6 bulan yang belum selesai wajib punya petugas.');
+            }
+        }];
     }
 
     // Hanya petugas aktif yang bisa ditugaskan (kecuali petugas yang sudah ditugaskan sebelumnya)

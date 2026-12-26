@@ -51,7 +51,7 @@
     @can('assign', $case->exists ? $case : App\Models\CaseRecord::class)
         <div class="col-md-6">
             <x-select name="assigned_to" label="Petugas yang ditugaskan" :options="$officers" :value="$case->assigned_to"
-                      placeholder="Belum ditugaskan" help="Hanya petugas aktif yang bisa dipilih." />
+                      placeholder="Belum ditugaskan" help="Hanya petugas aktif. Wajib diisi untuk kasus lebih dari 6 bulan yang belum selesai." />
         </div>
         @if ($case->exists)
             <div class="col-md-6">

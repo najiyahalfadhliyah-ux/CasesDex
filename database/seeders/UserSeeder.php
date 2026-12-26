@@ -24,13 +24,16 @@ class UserSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        User::create([
-            'name' => 'Petugas Satu',
-            'email' => 'petugas@arsip.test',
-            'username' => 'petugas1',
-            'password' => config('seeder.petugas_password'),
-            'role' => 'petugas',
-            'is_active' => true,
-        ]);
+        // Nama sementara; tiap petugas menggantinya sendiri di Pengaturan akun
+        foreach (['Satu', 'Dua', 'Tiga', 'Empat', 'Lima'] as $i => $name) {
+            User::create([
+                'name' => "Petugas {$name}",
+                'email' => $i === 0 ? 'petugas@arsip.test' : 'petugas'.($i + 1).'@arsip.test',
+                'username' => 'petugas'.($i + 1),
+                'password' => config('seeder.petugas_password'),
+                'role' => 'petugas',
+                'is_active' => true,
+            ]);
+        }
     }
 }
