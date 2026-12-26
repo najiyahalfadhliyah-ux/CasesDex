@@ -123,25 +123,37 @@
         </dl>
     </section>
 
-    <section class="container landing-section" id="statistik" aria-labelledby="judulStatistik">
+    <section class="container landing-section landing-charts" id="statistik" aria-labelledby="judulStatistik">
         <h2 id="judulStatistik">Statistik kasus publik</h2>
         @if ($total)
             <div class="row g-4">
                 <div class="col-lg-5">
                     <x-card title="Kasus per kategori" class="h-100">
-                        <div class="chart-box"><canvas id="chartKategori" role="img" aria-label="Grafik batang jumlah kasus per kategori"></canvas></div>
-                        <details class="chart-data">
-                            <summary>Lihat angka per kategori</summary>
-                            <x-stat-table :rows="$stats['by_category']" label="Kategori" caption="Kasus publik per kategori" />
-                        </details>
+                        <div class="chart-box chart-box-donut">
+                            <div class="donut-total" aria-hidden="true">
+                                <span class="donut-total-value">{{ $total }}</span>
+                                <span class="donut-total-label">Total kasus</span>
+                            </div>
+                            <canvas id="chartKategori" role="img" aria-label="Grafik donat jumlah kasus publik per kategori, angkanya ada di legenda"></canvas>
+                        </div>
+                        {{-- Legenda sekaligus data lengkap. Warna tetap per kategori, mengikuti urutan CaseRecord::CATEGORIES --}}
+                        <ul class="chart-legend list-unstyled mb-0">
+                            @foreach ($stats['by_category'] as $category => $count)
+                                <li>
+                                    <span class="chart-legend-dot" style="background: var(--chart-{{ array_search($category, \App\Models\CaseRecord::CATEGORIES) + 1 }})" aria-hidden="true"></span>
+                                    <span>{{ $category }}</span>
+                                    <span class="chart-legend-value"><strong>{{ $count }}</strong> ({{ round($count / $total * 100) }}%)</span>
+                                </li>
+                            @endforeach
+                        </ul>
                     </x-card>
                 </div>
                 <div class="col-lg-7">
-                    <x-card title="Kasus per tahun kejadian" class="h-100">
-                        <div class="chart-box"><canvas id="chartTahun" role="img" aria-label="Grafik batang jumlah kasus per tahun kejadian"></canvas></div>
+                    <x-card title="Kasus per dekade kejadian" class="h-100">
+                        <div class="chart-box"><canvas id="chartDekade" role="img" aria-label="Grafik area jumlah kasus publik per dekade kejadian"></canvas></div>
                         <details class="chart-data">
-                            <summary>Lihat angka per tahun</summary>
-                            <x-stat-table :rows="$stats['by_year']" label="Tahun" caption="Kasus publik per tahun kejadian" />
+                            <summary>Lihat angka per dekade</summary>
+                            <x-stat-table :rows="$stats['by_decade']" label="Dekade mulai" caption="Kasus publik per dekade kejadian" />
                         </details>
                     </x-card>
                 </div>
@@ -321,48 +333,92 @@
 <script>
     (function () {
         const byCategory = @json($stats['by_category']);
-        const byYear = @json($stats['by_year']);
+        const byDecade = @json($stats['by_decade']);
+        const section = document.getElementById('statistik');
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const charts = {};
 
-        // Tahun tanpa kasus tetap diberi tempat (0) supaya jarak antartahun di sumbu x jujur
-        const known = Object.keys(byYear).map(Number);
-        const years = [];
-        for (let y = Math.min(...known); y <= Math.max(...known); y++) years.push(y);
-
-        Chart.defaults.animation = false; // tanpa animasi: grafik dibuat ulang setiap ganti tema
-        let charts = [];
-
-        // Warna dibaca ulang dari token CSS setiap kali tema berganti
-        function render() {
-            charts.forEach((c) => c.destroy());
-            const css = getComputedStyle(document.documentElement);
+        // Gaya sama dengan grafik dashboard. Warna dibaca dari token CSS setiap kali grafik dibuat.
+        function draw(id, animate) {
+            charts[id]?.destroy();
+            const css = getComputedStyle(section);
             const token = (name) => css.getPropertyValue(name).trim();
+            const rgb = token('--accent-rgb');
             Chart.defaults.font.family = token('--font-sans');
             Chart.defaults.color = token('--muted');
+            Chart.defaults.borderColor = token('--border');
 
-            const make = (id, labels, data, indexAxis) => {
-                const valueAxis = { beginAtZero: true, ticks: { precision: 0 }, grid: { color: token('--border') } };
-                const labelAxis = { grid: { display: false }, ticks: { maxRotation: 0 } };
-                return new Chart(document.getElementById(id), {
-                    type: 'bar',
-                    data: { labels, datasets: [{ label: 'Jumlah kasus', data, backgroundColor: token('--accent'), borderRadius: 4, maxBarThickness: 32 }] },
-                    options: {
-                        indexAxis,
-                        maintainAspectRatio: false,
-                        interaction: { mode: 'index', axis: indexAxis, intersect: false },
-                        plugins: { legend: { display: false } },
-                        scales: indexAxis === 'y' ? { x: valueAxis, y: labelAxis } : { x: labelAxis, y: valueAxis },
-                    },
-                });
+            const tooltip = {
+                backgroundColor: token('--surface'), borderColor: token('--accent'), borderWidth: 1,
+                titleColor: token('--text'), bodyColor: token('--text'),
+                titleFont: { size: 14 }, bodyFont: { size: 14 }, padding: 12, cornerRadius: 10, displayColors: false,
             };
+            const options = { maintainAspectRatio: false, animation: animate ? { duration: 1100 } : false };
 
-            charts = [
-                make('chartKategori', Object.keys(byCategory), Object.values(byCategory), 'y'),
-                make('chartTahun', years, years.map((y) => byYear[y] ?? 0), 'x'),
-            ];
+            charts[id] = new Chart(document.getElementById(id), id === 'chartDekade' ? {
+                type: 'line',
+                data: {
+                    labels: Object.keys(byDecade).map((d) => d + '-an'),
+                    datasets: [{
+                        data: Object.values(byDecade),
+                        cubicInterpolationMode: 'monotone', // halus, tetapi tidak pernah turun di bawah nol
+                        borderColor: token('--accent'), borderWidth: 2.5,
+                        fill: 'origin',
+                        backgroundColor: ({ chart: { ctx, chartArea } }) => {
+                            if (!chartArea) return 'transparent'; // ukuran grafik belum dihitung
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, `rgba(${rgb}, .5)`);
+                            gradient.addColorStop(1, `rgba(${rgb}, .02)`);
+                            return gradient;
+                        },
+                        pointRadius: 3, pointBackgroundColor: token('--accent'),
+                        pointHoverRadius: 6, pointHoverBorderWidth: 2, pointHoverBorderColor: token('--surface'),
+                    }],
+                },
+                options: {
+                    ...options,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { ...tooltip, callbacks: { title: ([item]) => 'Tahun ' + item.label, label: (item) => item.raw + ' kasus' } },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+                        y: { min: 0, grace: '10%', ticks: { precision: 0 }, border: { display: false } },
+                    },
+                },
+            } : {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(byCategory),
+                    datasets: [{
+                        data: Object.values(byCategory),
+                        backgroundColor: [...section.querySelectorAll('.chart-legend-dot')].map((dot) => getComputedStyle(dot).backgroundColor), // sama dengan legenda
+                        borderWidth: 0, spacing: 3, borderRadius: 4, hoverOffset: 6,
+                    }],
+                },
+                options: {
+                    ...options,
+                    cutout: '72%', layout: { padding: 6 },
+                    plugins: { legend: { display: false }, tooltip: { ...tooltip, callbacks: { label: (item) => item.raw + ' kasus' } } },
+                },
+            });
         }
 
-        document.fonts.ready.then(render); // tunggu font agar label sumbu tidak terpotong
-        new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+        // Kartu muncul dan grafiknya digambar saat pertama kali terlihat; ganti tema menggambar ulang tanpa animasi
+        const cards = section.querySelectorAll('.card');
+        cards.forEach((card) => card.classList.add('is-waiting'));
+        document.fonts.ready.then(() => { // tunggu font agar label sumbu tidak terpotong
+            const observer = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
+                if (!isIntersecting) return;
+                observer.unobserve(target);
+                target.classList.remove('is-waiting');
+                draw(target.querySelector('canvas').id, !reduceMotion);
+            }), { threshold: .25 });
+            cards.forEach((card) => observer.observe(card));
+        });
+        new MutationObserver(() => Object.keys(charts).forEach((id) => draw(id, false)))
+            .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
     })();
 </script>
 @endif

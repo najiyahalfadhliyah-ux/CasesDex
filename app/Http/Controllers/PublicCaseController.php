@@ -22,6 +22,13 @@ class PublicCaseController extends Controller
         $stats = $statistics->summarize(CaseRecord::publiclyVisible());
         $stats['by_category'] = array_filter($stats['by_category']); // kategori tanpa kasus publik tidak ditawarkan
 
+        // Grafik per dekade: jumlahkan per tahun; dekade tanpa kasus tetap 0 supaya jarak di sumbu x benar
+        $decades = array_map(fn ($year) => intdiv((int) $year, 10) * 10, array_keys($stats['by_year']));
+        $stats['by_decade'] = $decades ? array_fill_keys(range(min($decades), max($decades), 10), 0) : [];
+        foreach ($stats['by_year'] as $year => $count) {
+            $stats['by_decade'][intdiv((int) $year, 10) * 10] += $count;
+        }
+
         return view('welcome', [
             'stats' => $stats,
             'recent' => CaseRecord::publiclyVisible()->latest('updated_at')->orderByDesc('id')->limit(6)

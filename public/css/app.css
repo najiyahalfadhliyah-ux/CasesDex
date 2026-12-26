@@ -496,6 +496,17 @@ h1, h2, h3, .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 600; 
 }
 
 .landing-section { padding-top: clamp(3rem, 6vw, 5rem); }
+/* Grafik publik: warna kategori senada dengan teal, cahaya lembut di balik kartu yang agak transparan */
+.landing-charts {
+    --chart-1: #8E3FA8; --chart-2: #B8720E; --chart-3: #2F6FDE; --chart-4: #C0506A; --chart-5: #00908C;
+    background: radial-gradient(closest-side at 50% 58%, rgba(var(--accent-rgb), .22), transparent);
+}
+[data-bs-theme="dark"] .landing-charts { --chart-1: #C77DDB; --chart-2: #E0A83A; --chart-3: #6AA5F8; --chart-4: #F08C8C; --chart-5: #2DD4BF; }
+@media screen and (prefers-reduced-motion: no-preference) {
+    .landing-charts .card { transition: opacity .6s ease-out, translate .6s ease-out; }
+    .landing-charts .card.is-waiting { opacity: 0; translate: 0 28px; }
+}
+
 .landing-section h2:not(.card-title) { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: var(--space-6); }
 
 /* Kartu kasus berbentuk map: kategori di tab, status sebagai cap */
@@ -778,7 +789,7 @@ h1, h2, h3, .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 600; 
         radial-gradient(820px 620px at 62% 58%, rgba(var(--accent-rgb), .16), transparent 70%);
 }
 .dashboard .page-header .text-muted { color: var(--text) !important; } /* langsung di atas cahaya latar: abu-abu kurang kontras */
-.dashboard .card { --bs-card-bg: color-mix(in srgb, var(--surface) 72%, transparent); background: var(--bs-card-bg); border-radius: var(--radius-xl); }
+.dashboard .card, .landing-charts .card { --bs-card-bg: color-mix(in srgb, var(--surface) 72%, transparent); background: var(--bs-card-bg); border-radius: var(--radius-xl); }
 .chart-data summary { color: var(--accent); font-size: .875rem; font-weight: 500; cursor: pointer; padding: .5rem 0; }
 .chart-data summary:hover { text-decoration: underline; }
 

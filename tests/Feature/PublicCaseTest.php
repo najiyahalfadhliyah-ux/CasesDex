@@ -106,6 +106,17 @@ class PublicCaseTest extends TestCase
         $this->get('/')->assertOk()->assertSee('href="'.route('public-cases.index').'"', false);
     }
 
+    public function test_grafik_dekade_hanya_dari_kasus_publik_dan_dekade_kosong_bernilai_nol(): void
+    {
+        foreach (['1989-12-31', '1990-01-01', '2010-05-05', '2019-05-05'] as $date) {
+            $this->oldCase(['incident_date' => $date]);
+        }
+        $this->oldCase(['incident_date' => '2021-01-01', 'investigation_start_date' => today()]); // belum publik
+
+        $this->get('/')->assertOk()
+            ->assertViewHas('stats', fn ($s) => $s['by_decade'] === [1980 => 1, 1990 => 1, 2000 => 0, 2010 => 2]);
+    }
+
     public function test_landing_page_hanya_menghitung_kasus_publik(): void
     {
         $this->get('/')->assertOk()->assertSee('Belum ada kasus yang terbuka untuk publik'); // database kosong
