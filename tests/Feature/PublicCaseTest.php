@@ -106,6 +106,17 @@ class PublicCaseTest extends TestCase
         $this->get('/')->assertOk()->assertSee('href="'.route('public-cases.index').'"', false);
     }
 
+    public function test_link_login_hanya_ada_di_footer_halaman_publik(): void
+    {
+        $case = $this->oldCase();
+
+        foreach (['/', '/public-cases', "/public-cases/{$case->case_number}"] as $url) {
+            $html = $this->get($url)->assertOk()->assertSee('Masuk petugas')->getContent();
+            $this->assertSame(1, substr_count($html, 'href="'.route('login').'"'));
+            $this->assertGreaterThan(strpos($html, '<footer'), strpos($html, 'href="'.route('login').'"'));
+        }
+    }
+
     public function test_grafik_dekade_hanya_dari_kasus_publik_dan_dekade_kosong_bernilai_nol(): void
     {
         foreach (['1989-12-31', '1990-01-01', '2010-05-05', '2019-05-05'] as $date) {
@@ -145,6 +156,21 @@ class PublicCaseTest extends TestCase
         $this->get("/public-cases?q={$case->case_number}")->assertSee('Kasus Bank Lama')->assertDontSee('Kasus Toko');
         $this->get('/public-cases?category=Lainnya')->assertSee('Kasus Toko')->assertDontSee('Kasus Bank Lama');
         $this->get('/public-cases?q=rahasia')->assertSee('Tidak ada kasus publik yang cocok')->assertDontSee('Kasus Bank Lama');
+    }
+
+    public function test_filter_tahun_status_dan_negara_di_arsip_publik(): void
+    {
+        $petugas = User::factory()->create(['name' => 'Nama Petugas Rahasia']);
+        $this->oldCase(['title' => 'Kasus Lawas', 'incident_date' => '1965-01-01', 'status' => 'selesai', 'description' => "Kategori asal: X\nNegara: Jepang\nPutusan: Y",
+            'assigned_to' => $petugas->id]);
+        $this->oldCase(['title' => 'Kasus Modern', 'incident_date' => '2020-01-01', 'status' => 'dalam_penanganan', 'description' => 'Tanpa baris negara']);
+        $this->oldCase(['title' => 'Kasus Belum Publik', 'incident_date' => '2021-01-01', 'investigation_start_date' => today()]);
+
+        $this->get('/public-cases')->assertSee('Jepang')->assertSee('Belum diverifikasi')->assertDontSee('Nama Petugas Rahasia')
+            ->assertViewHas('years', fn ($years) => $years->all() === ['2020', '1965']); // tahun kasus yang belum publik tidak bocor
+        $this->get('/public-cases?year=1965')->assertSee('Kasus Lawas')->assertDontSee('Kasus Modern');
+        $this->get('/public-cases?status=dalam_penanganan')->assertSee('Kasus Modern')->assertDontSee('Kasus Lawas');
+        $this->get('/public-cases?year=2021')->assertDontSee('Kasus Belum Publik');
     }
 
     public function test_kasus_nyata_belum_selesai_tidak_menyebut_siapa_pun_bersalah(): void

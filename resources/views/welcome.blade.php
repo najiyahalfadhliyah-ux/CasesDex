@@ -20,7 +20,6 @@
                 <button type="button" class="btn btn-ghost btn-theme-icon" data-theme-toggle aria-pressed="false" aria-label="Mode gelap">
                     <i class="bi bi-moon-stars theme-when-light" aria-hidden="true"></i><i class="bi bi-sun theme-when-dark" aria-hidden="true"></i>
                 </button>
-                <a href="{{ route('login') }}" class="btn btn-primary">Masuk</a>
                 <button type="button" class="btn btn-ghost d-lg-none" data-bs-toggle="collapse" data-bs-target="#menuPublik" aria-controls="menuPublik" aria-expanded="false" aria-label="Buka menu">
                     <i class="bi bi-list fs-4" aria-hidden="true"></i>
                 </button>
@@ -209,10 +208,10 @@
             <nav class="d-flex flex-wrap gap-4" aria-label="Menu kaki halaman">
                 <a href="{{ route('public-cases.index') }}">Arsip publik</a>
                 <a href="#statistik">Statistik</a>
-                <a href="{{ route('login') }}">Masuk</a>
             </nav>
         </div>
         <p class="small text-muted mb-0">&copy; {{ date('Y') }} CasesDex, proyek RPL. Dirangkum dari sumber publik, bukan kesimpulan hukum dari CasesDex.</p>
+        <a href="{{ route('login') }}" class="staff-login">Masuk petugas</a>
     </div>
 </footer>
 @endsection

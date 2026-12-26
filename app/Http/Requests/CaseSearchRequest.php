@@ -17,7 +17,7 @@ class CaseSearchRequest extends FormRequest
         return [
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', Rule::in(CaseRecord::CATEGORIES)],
-            'year' => ['nullable', 'integer', 'between:2000,2100'],
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
             'status' => ['nullable', Rule::in(array_keys(CaseRecord::STATUSES))],
             'archive_status' => ['nullable', Rule::in([...array_keys(CaseRecord::ARCHIVE_STATUSES), 'semua'])],
             'evidence_type' => ['nullable', Rule::in(array_keys(Evidence::TYPES))],

@@ -125,4 +125,10 @@ class CaseRecord extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    // Negara tidak punya kolom sendiri; tertulis di uraian kasus nyata sebagai baris "Negara: ..."
+    public function country(): string
+    {
+        return preg_match('/^Negara: (.+)$/m', (string) $this->description, $match) ? trim($match[1]) : 'Belum diverifikasi';
+    }
 }

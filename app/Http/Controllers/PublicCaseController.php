@@ -38,17 +38,21 @@ class PublicCaseController extends Controller
 
     public function index(CaseSearchRequest $request): View
     {
-        $filters = $request->safe()->only(['q', 'category']);
+        $filters = array_filter($request->safe()->only(['q', 'category', 'year', 'status', 'per_page']));
 
         return view('public-cases.index', [
-            'filters' => array_filter($filters),
+            'filters' => $filters,
+            'years' => CaseRecord::publiclyVisible()->orderByDesc('incident_date')->pluck('incident_date')->map->format('Y')->unique()->values(),
             // Bukan scopeFilter(): scope itu ikut mencari nama berkas bukti, yang tidak boleh terungkap ke publik
             'cases' => CaseRecord::publiclyVisible()
                 ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q
                     ->where('case_number', 'like', "%{$term}%")->orWhere('title', 'like', "%{$term}%")))
                 ->when($filters['category'] ?? null, fn ($q, $category) => $q->where('category', $category))
+                ->when($filters['year'] ?? null, fn ($q, $year) => $q->whereYear('incident_date', $year))
+                ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
                 ->orderByDesc('investigation_start_date')->orderBy('case_number')
-                ->paginate(15, ['id', 'case_number', 'title', 'category', 'status', 'incident_date'])->withQueryString(),
+                ->paginate((int) ($filters['per_page'] ?? CaseSearchRequest::PER_PAGE[0]),
+                    ['id', 'case_number', 'title', 'category', 'status', 'incident_date', 'description', 'updated_at'])->withQueryString(),
         ]);
     }
 
